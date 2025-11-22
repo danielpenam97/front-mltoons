@@ -1,0 +1,213 @@
+<style>
+    .container {
+        min-height: 100%;
+    }
+
+    .title {
+        color: #045cb4;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font: 42px Poppins;
+    }
+
+    .unit-container {
+        display: grid;
+        grid-template-columns: repeat(2, 2fr);
+        grid-gap: 40px;
+        place-items: center;
+        margin-top: 40px;
+    }
+
+    .unit-card {
+        background-position: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 420px;
+        height: 230px;
+        border: #fff 6px solid;
+        border-radius: 48px;
+
+        img {
+            width: 35%;
+            height: 48%;
+        }
+
+        button {
+            width: 280px;
+            height: 70px;
+            border-radius: 20px;
+            background-color: #40DF60;
+            color: white;
+            border: #fff 3px solid;
+            background: linear-gradient(to left, #40DF60 50%, #fbaf0c 50%);
+            font-size: xx-large;
+            font-weight: 800;
+            background-size: 200% 100%;
+            background-position: right bottom;
+            transition: all 0.4s ease-out;
+        }
+
+        button:hover {
+            cursor: pointer;
+            background-position: left bottom;
+            /* color: transparent; */
+            
+        }
+
+        /* button:hover::after {
+            content: "GO!";
+            color: white;
+            inset: 0; 
+        } */
+
+        .imagen-filtro {
+            position: absolute;
+            display: none;
+            top: 0;
+            left: 102;
+            width: 50%;
+            /* que ocupe el mismo ancho */
+            height: 60%;
+            /* que ocupe la misma altura */
+            pointer-events: none;
+            /* opcional: para que no bloquee clics en la imagen de abajo */
+        }
+    }
+
+    .unit-card:hover {
+        .imagen-filtro {
+            display: flex;
+        }
+    }
+
+    .overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        justify-content: center;
+        align-items: center;
+    }
+
+    .popup {
+        background-image: url("https://drive.google.com/thumbnail?id=1JUSP2SfHqkeMTwGlaGVHDQlRWj0Sx8iM&sz=w1000");
+        background-size: 50% 50%;
+        background-repeat: no-repeat;
+        background-position: 50%;
+        background-color: #fff5e3;
+        padding: 20px;
+        border-radius: 10px;
+        max-width: 400px;
+        text-align: center;
+        height: 450px;
+        border-radius: 15px;
+        border: #000 2px solid;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        color: #000;
+        gap: 10px;
+        z-index: 999;
+
+        p {
+            font-size: large;
+        }
+    }
+</style>
+
+<body>
+
+    <div class="container">
+        <div class="unit-container" id="unit-container">
+
+        </div>
+        <div id="respuesta-api">
+
+        </div>
+        <!-- <img src="https://drive.google.com/thumbnail?id=1y8TfUrzYVjJpRRMeSmAvIVZD6Et_9Z1Z&sz=w1000" alt="Descripción de la imagen"> -->
+    </div>
+
+    <div id="miPopup" class="overlay">
+        <div class="popup">
+            <h2>Oops!!</h2>
+            <p>This content is locked.</p>
+            <p>This section is locked base on your progress.</p>
+            <button onclick="document.getElementById('miPopup').style.display='none';">
+                Cancel
+            </button>
+        </div>
+    </div>
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+             const res =  fetch("/wp-json/wp/v2/users/me", {
+                credentials: "include"
+            }).then(data => {
+                console.log(data);
+            }).catch(error => console.error(error));
+            let content;
+            let userContent;
+            fetch("https://mltools-qljn.onrender.com/usuarios/g7jRFkiHN81n4OdXobZF")
+                .then(res => res.json())
+                .then(user => {
+                    userContent = user;
+                    localStorage.setItem("usuario", JSON.stringify(userContent));
+                    fetch("https://mltools-qljn.onrender.com/unidades")
+                        .then(res => res.json())
+                        .then(data => {
+                            content = data;
+                            data.forEach(element => {
+                                if (element.IDUnit <= userContent.LastUnitUnlocked) {
+                                    element.locked = false;
+                                    element.finalImage = element.imageUnlocked;
+                                    element.onmouseOver = element.imageUnlocked;
+                                    element.onmoouseOut = element.imageUnlocked;
+                                } else {
+                                    element.locked = true;
+                                    element.finalImage = element.imageLocked;
+                                    element.onmouseOver = element.imageUnlocked;
+                                    element.onmoouseOut = element.imageLocked;
+                                }
+                                document.getElementById("unit-container").innerHTML +=
+                                    `<div style="background: no-repeat url(${element.background}); background-size: cover" class='unit-card'>
+                            <img src="${element.finalImage}" onmouseover="this.src='${element.onmouseOver}'" onmouseout="this.src='${element.onmoouseOut}'">
+                            <button id="btn-unit-${element.IDUnit}" onclick="verifyContent(${element.locked}, '${element.redirectTo}')"> Unit ${element.IDUnit} </button>
+                        </div>`
+
+                            });
+
+                            console.log(data)
+                        })
+                        .catch(err => {
+                            console.error(err)
+                            document.getElementById("respuesta-api").innerText =
+                                "❌ Error: " + err;
+                        });
+                    console.log("usuario", user)
+                })
+                .catch(err => {
+                    console.error(err)
+
+                });
+
+
+
+            
+        });
+        function verifyContent(locked, redirectTo) {
+                if (locked) {
+                    // alert('Contenido bloqueado, debes ver los contenidos anteriores')
+                    document.getElementById('miPopup').style.display = 'flex';
+                } else {
+                    window.location.href = redirectTo;
+                }
+            }
+    </script>
+</body>

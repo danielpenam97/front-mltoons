@@ -1,0 +1,186 @@
+<style>
+    .chapter-container {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .circle {
+        width: 15%;
+        aspect-ratio: 1 / 1;
+        border-radius: 50%;
+        background: white;
+        border: 4px solid white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .inner-circle {
+        width: 92%;
+        aspect-ratio: 1 / 1;
+        border-radius: 50%;
+        border: 10px solid #01a1e6;
+        /* anillo circular */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+        transition: border-color 0.3s;
+    }
+
+    .inner-circle img {
+        width: 75px;
+        height: 75px;
+
+    }
+
+    /* Hover → solo cambia el anillo */
+    .circle:hover .inner-circle {
+        border-color: rgb(227, 224, 217);
+    }
+
+    .arrow {
+        width: 10%;
+        height: 100%;
+    }
+
+    .overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        justify-content: center;
+        align-items: center;
+    }
+
+    .popup {
+        background-image: url("https://drive.google.com/thumbnail?id=1JUSP2SfHqkeMTwGlaGVHDQlRWj0Sx8iM&sz=w1000");
+        background-size: 50% 50%;
+        background-repeat: no-repeat;
+        background-position: 50%;
+        background-color: #fff5e3;
+        padding: 20px;
+        border-radius: 10px;
+        max-width: 400px;
+        text-align: center;
+        height: 450px;
+        border-radius: 15px;
+        border: #000 2px solid;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        color: #000;
+        gap: 10px;
+
+        p {
+            font-size: large;
+        }
+    }
+</style>
+
+<body>
+    <div id="miPopup" class="overlay">
+        <div class="popup">
+            <h2>Oops!!</h2>
+            <p>This content is locked.</p>
+            <p>This section is locked base on your progress.</p>
+            <button onclick="document.getElementById('miPopup').style.display='none';">
+                Cancel
+            </button>
+        </div>
+    </div>
+    <div class="container">
+        <div class="chapter-container" id="chapter-container">
+
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            let content;
+            let userContent;
+            let user = localStorage.getItem('usuario');
+            user = JSON.parse(user)
+            fetch("https://mltools-qljn.onrender.com/capitulos/byUnits/1")
+                .then(res => res.json())
+                .then(data => {
+                    content = data;
+                    console.log(data);
+                    content.forEach((element, index, arr) => {
+                        if (user.LastChapterUnlocked >= element.id) {
+                            element.locked = false;
+                            renderCircle(element.imageUnlocked, element);
+                        } else {
+                            element.locked = true;
+                            renderCircle(element.imageLocked, element);
+                            
+                        }
+                        if (index === arr.length - 1) {
+                            return;
+                        }
+                        renderArrow();
+                    })
+                })
+                .catch(err => {
+                    console.error(err)
+                    document.getElementById("respuesta-api").innerText =
+                        "❌ Error: " + err;
+                });
+            console.log("usuario", user)
+
+            function verifyContent(locked, redirectTo) {
+                if (locked) {
+                    //alert('Contenido bloqueado, debes ver los contenidos anteriores')
+                    document.getElementById('miPopup').style.display = 'flex';
+                } else {
+                    window.location.href = redirectTo;
+                }
+            }
+
+            function renderCircle(imgSrc, chapter) {
+                // Crear círculo principal
+                console.log(chapter.locked);
+                const circle = document.createElement("div");
+                circle.classList.add("circle");
+                circle.addEventListener("click", () => {
+                    verifyContent(chapter.locked, chapter.redirectTo);
+                })
+
+                // Crear anillo interno
+                const innerCircle = document.createElement("div");
+                innerCircle.classList.add("inner-circle");
+                if(chapter.locked){
+                    innerCircle.style.borderColor = "#b6b6b6"
+                }
+                
+                // Imagen fija
+                const img = document.createElement("img");
+                img.src = imgSrc;
+
+                // Insertar imagen dentro del anillo
+                innerCircle.appendChild(img);
+
+                // Insertar anillo dentro del círculo
+                circle.appendChild(innerCircle);
+
+
+                document.getElementById("chapter-container").appendChild(circle);
+            }
+
+            function renderArrow() {
+                const arrow = document.createElement("img");
+                arrow.src = "https://spanish.mltoons.com/wp-content/uploads/2025/02/arrow-3.svg";
+                arrow.classList.add("arrow");
+                document.getElementById("chapter-container").appendChild(arrow);
+            }
+        });
+
+
+    </script>
+</body>

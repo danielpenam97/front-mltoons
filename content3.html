@@ -1,0 +1,247 @@
+<style>
+    .chapter-container {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 200px;
+    }
+
+    .circle {
+        width: 20%;
+        aspect-ratio: 1 / 1;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.5);
+        border: 6px solid white;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .circle img {
+        width: 60%;
+        height: 60%;
+
+    }
+
+    /* Hover → solo cambia el anillo */
+    .circle:hover {
+        background-color: #f9a91c;
+        cursor: pointer;
+    }
+
+    .arrow {
+        width: 10%;
+        height: 100%;
+    }
+
+    .overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        justify-content: center;
+        align-items: center;
+    }
+
+    .popup {
+        background-image: url("https://drive.google.com/thumbnail?id=1JUSP2SfHqkeMTwGlaGVHDQlRWj0Sx8iM&sz=w1000");
+        background-size: 50% 50%;
+        background-repeat: no-repeat;
+        background-position: 50%;
+        background-color: #fff5e3;
+        padding: 20px;
+        border-radius: 10px;
+        max-width: 400px;
+        text-align: center;
+        height: 450px;
+        border-radius: 15px;
+        border: #000 2px solid;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        color: #000;
+        gap: 10px;
+
+        p {
+            font-size: large;
+        }
+    }
+
+    .popUpVideo {
+        background-color: #fff5e3;
+        padding: 20px;
+        border-radius: 10px;
+        min-width: 400px;
+        text-align: center;
+        height: 450px;
+        border-radius: 15px;
+        border: #000 2px solid;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        color: #000;
+        gap: 10px;
+
+        p {
+            font-size: large;
+        }
+    }
+
+    .close-button {
+        width: 100px;
+        height: 100px;
+    }
+</style>
+
+<body>
+    <div id="miPopup" class="overlay">
+        <div class="popup">
+            <h2>Oops!!</h2>
+            <p>This content is locked.</p>
+            <p>This section is locked base on your progress.</p>
+            <button onclick="document.getElementById('miPopup').style.display='none';">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <div id="popUpVideo" class="overlay">
+        <div id="video" class="popUpVideo">
+
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="chapter-container" id="chapter-container">
+
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            let content;
+            let userContent;
+            let user = localStorage.getItem('usuario');
+            user = JSON.parse(user)
+            fetch("https://mltools-qljn.onrender.com/contenidos/byPageContentID/3")
+                .then(res => res.json())
+                .then(data => {
+                    content = data;
+                    content.forEach((element, index, arr) => {
+                        if (index === arr.length - 1) {
+                            element.isLastContent = true;
+                        } else {
+                            element.isLastContent = false;
+                        }
+                        if (Number(user.LastContentUnlocked) >= Number(element.ID)) {
+                            element.locked = false;
+                            renderCircle(element.imageUnlocked, element);
+                        } else {
+                            element.locked = true;
+                            renderCircle(element.imageLocked, element);
+
+                        }
+
+                    })
+                })
+                .catch(err => {
+                    console.error(err)
+                    document.getElementById("respuesta-api").innerText =
+                        "❌ Error: " + err;
+                });
+            console.log("usuario", user)
+
+
+
+            function renderCircle(imgSrc, chapter) {
+                // Crear círculo principal
+                console.log(chapter);
+                console.log(chapter.locked);
+                const popUpLocked = document.getElementById('miPopup');
+                const popUpVideo = document.getElementById('popUpVideo');
+                const video = document.getElementById('video');
+                const circle = document.createElement("div");
+                circle.classList.add("circle");
+
+                circle.addEventListener("click", () => {
+                    if (Number(user.LastContentUnlocked) >= Number(chapter.ID)) {
+                        chapter.locked = false;
+                    } else {
+                        chapter.locked = true;
+                    }
+                    if (chapter.locked) {
+                        popUpLocked.style.display = 'flex';
+                    } else {
+                        divVideo = document.createElement("div")
+
+                        divVideo.innerHTML = chapter.URLVideo;
+
+                        botonClose = document.createElement("button");
+                        botonClose.textContent = "Close";
+                        botonClose.style.backgroundColor = '#007bff'; // azul
+                        botonClose.style.color = '#fff';
+                        let temporizador = setTimeout(() => {
+                            if (user.LastContentUnlocked == chapter.ID) {
+                                user.LastContentUnlocked = chapter.NextContent;
+                                if (chapter.isLastContent) {
+                                    user.LastChapterInFrontUnlocked = Number(user.LastChapterInFrontUnlocked) + 1;
+                                }
+                                localStorage.setItem('usuario', JSON.stringify(user));
+                                    actualizarUsuario(user.id,user);
+                            }
+                        }, 15000);
+                        botonClose.addEventListener("click", () => {
+                            divVideo.remove();
+                            botonClose.remove();
+                            popUpVideo.style.display = "none";
+                            clearTimeout(temporizador);
+                        })
+                        botonClose.classList.add("close-button")
+                        video.appendChild(divVideo);
+                        video.appendChild(botonClose);
+                        popUpVideo.style.display = 'flex';
+                        popUpVideo.style.flexDirection = 'row';
+
+
+                    }
+
+                })
+
+
+
+                // Imagen fija
+                const img = document.createElement("img");
+                img.src = chapter.imageVideo;
+                circle.appendChild(img);
+                document.getElementById("chapter-container").appendChild(circle);
+            }
+
+            const actualizarUsuario = async (id, data) => {
+                try {
+                    const response = await fetch(`https://mltools-qljn.onrender.com/usuarios/update/${id}`, {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify(data),
+                    });
+
+                    const resultado = await response.json();
+                    console.log(resultado);
+                } catch (error) {
+                    console.error("Error en la actualización:", error);
+                }
+            };
+
+        });
+
+
+    </script>
+</body>
